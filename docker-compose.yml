@@ -1,0 +1,51 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: opportunity-radar-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: opportunity_user
+      POSTGRES_PASSWORD: opportunity_password
+      POSTGRES_DB: opportunity_radar
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    ports:
+      - "5433:5432"
+
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: opportunity-radar-n8n
+    restart: unless-stopped
+
+    ports:
+      - "5678:5678"
+
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: opportunity_radar
+      DB_POSTGRESDB_USER: opportunity_user
+      DB_POSTGRESDB_PASSWORD: opportunity_password
+
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+
+      NODE_ENV: production
+
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+    depends_on:
+      - postgres
+
+
+volumes:
+  postgres_data:
+  n8n_data:
