@@ -16,6 +16,12 @@ def _utcnow() -> datetime:
 
 class UserService:
     @staticmethod
+    async def list_users(db: AsyncSession) -> list[User]:
+        """Fetch all users."""
+        result = await db.execute(select(User).order_by(User.created_at.asc()))
+        return list(result.scalars().all())
+
+    @staticmethod
     async def get_user_by_id(db: AsyncSession, user_id: UUID) -> Optional[User]:
         """Fetch user by ID."""
         result = await db.execute(select(User).where(User.id == user_id))

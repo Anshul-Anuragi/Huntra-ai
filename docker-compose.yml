@@ -17,6 +17,50 @@ services:
       - "5433:5432"
 
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: opportunity-radar-backend
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      DATABASE_URL: postgresql+asyncpg://opportunity_user:opportunity_password@postgres:5432/opportunity_radar
+      ENVIRONMENT: production
+      DEBUG: "false"
+      CORS_ORIGINS: '["*"]'
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-1.5-flash}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      NOTIFICATION_PROVIDER: ${NOTIFICATION_PROVIDER:-telegram}
+
+    depends_on:
+      - postgres
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: opportunity-radar-frontend
+    restart: unless-stopped
+
+    ports:
+      - "3000:3000"
+
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+      INTERNAL_API_URL: http://backend:8000
+
+    depends_on:
+      - backend
+
+
   n8n:
     image: docker.n8n.io/n8nio/n8n:latest
     container_name: opportunity-radar-n8n

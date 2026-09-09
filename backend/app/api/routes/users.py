@@ -11,6 +11,19 @@ router = APIRouter(prefix="/users", tags=["Users & Preferences"])
 
 
 @router.get(
+    "",
+    response_model=list[UserRead],
+    summary="List Users",
+)
+async def list_users(
+    db: AsyncSession = Depends(get_db),
+) -> list[UserRead]:
+    """Retrieve all users."""
+    users = await UserService.list_users(db)
+    return [UserRead.model_validate(u) for u in users]
+
+
+@router.get(
     "/{user_id}",
     response_model=UserRead,
     summary="Get User Profile",
