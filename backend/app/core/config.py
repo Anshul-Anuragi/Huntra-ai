@@ -39,9 +39,22 @@ class Settings(BaseSettings):
         default="gemini",
         description="Active AI evaluation provider ('gemini', 'mock')"
     )
-    AI_TIMEOUT_SECONDS: float = Field(
+    # Notification Configuration (Stage 3 Dispatch)
+    TELEGRAM_BOT_TOKEN: str | None = Field(
+        default=None,
+        description="Telegram bot token for notification delivery"
+    )
+    TELEGRAM_CHAT_ID: str | None = Field(
+        default=None,
+        description="Default Telegram chat ID for user notifications"
+    )
+    NOTIFICATION_PROVIDER: str = Field(
+        default="telegram",
+        description="Active notification provider ('telegram', 'mock')"
+    )
+    NOTIFICATION_TIMEOUT_SECONDS: float = Field(
         default=10.0,
-        description="Timeout in seconds for AI provider calls"
+        description="Timeout in seconds for notification provider dispatch"
     )
 
     model_config = SettingsConfigDict(
