@@ -9,14 +9,24 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  Zap,
   Globe,
   Trash2,
+  AlertCircle,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Source, SourceCreate, IngestionSummary } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { useToast } from "@/components/Toast";
+import { EmptyState } from "@/components/EmptyState";
+
+const VALID_SOURCE_TYPES = [
+  { value: "job_portal", label: "Job Portal / Aggregator" },
+  { value: "company_career", label: "Company Career Page" },
+  { value: "internship", label: "Internship Board" },
+  { value: "hackathon", label: "Hackathon Platform" },
+  { value: "competition", label: "Competition / Fellowship" },
+  { value: "other", label: "Other Source" },
+];
 
 export default function SourcesPage() {
   const { showToast } = useToast();
@@ -24,25 +34,28 @@ export default function SourcesPage() {
   const [sources, setSources] = useState<Source[]>([]);
   const [ingestingId, setIngestingId] = useState<string | null>(null);
   const [ingestionSummary, setIngestionSummary] = useState<IngestionSummary | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // New source modal state
   const [showAddModal, setShowAddModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [newSource, setNewSource] = useState<SourceCreate>({
     name: "",
     base_url: "",
-    opportunity_type: "full_time",
-    rate_limit_rpm: 60,
+    type: "job_portal",
     active: true,
   });
 
   const loadSources = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     try {
       const data = await api.getSources();
-      setSources(data);
+      setSources(Array.isArray(data) ? data : []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load sources";
-      showToast("error", "Error", msg);
+      setErrorMessage(msg);
+      showToast("error", "Error Loading Sources", msg);
     } finally {
       setLoading(false);
     }
@@ -87,8 +100,23 @@ export default function SourcesPage() {
     }
   };
 
+  const handleDeleteSource = async (source: Source) => {
+    if (!confirm(`Are you sure you want to delete source "${source.name}"?`)) {
+      return;
+    }
+    try {
+      await api.deleteSource(source.id);
+      showToast("success", "Source Deleted", `${source.name} was removed.`);
+      await loadSources();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Delete failed";
+      showToast("error", "Delete Error", msg);
+    }
+  };
+
   const handleAddSource = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
       await api.createSource(newSource);
       showToast("success", "Source Registered", `${newSource.name} added to radar monitoring.`);
@@ -96,14 +124,15 @@ export default function SourcesPage() {
       setNewSource({
         name: "",
         base_url: "",
-        opportunity_type: "full_time",
-        rate_limit_rpm: 60,
+        type: "job_portal",
         active: true,
       });
       await loadSources();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to create source";
       showToast("error", "Registration Error", msg);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -125,6 +154,15 @@ export default function SourcesPage() {
 
         <div className="flex items-center gap-3">
           <button
+            onClick={loadSources}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-medium text-slate-200 border border-white/10 transition-colors"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+
+          <button
             onClick={() => setShowAddModal(true)}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-900/30 transition-all"
           >
@@ -133,6 +171,22 @@ export default function SourcesPage() {
           </button>
         </div>
       </div>
+
+      {/* Error banner if backend connection failed */}
+      {errorMessage && (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-4 flex items-center justify-between gap-3 text-xs text-rose-300">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <span>{errorMessage}</span>
+          </div>
+          <button
+            onClick={loadSources}
+            className="rounded-lg bg-rose-600/30 hover:bg-rose-600/50 px-3 py-1 font-semibold text-rose-200 border border-rose-500/30"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Ingestion Summary Banner (if recently executed) */}
       {ingestionSummary && (
@@ -168,106 +222,148 @@ export default function SourcesPage() {
         </div>
       )}
 
-      {/* Sources Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {sources.map((source) => {
-          const isIngesting = ingestingId === source.id;
+      {/* Loading Skeleton */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="rounded-3xl border border-white/5 bg-slate-900/40 p-6 animate-pulse space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 rounded-2xl bg-slate-800" />
+              <div className="space-y-2">
+                <div className="h-4 w-32 bg-slate-800 rounded" />
+                <div className="h-3 w-20 bg-slate-800 rounded" />
+              </div>
+            </div>
+            <div className="h-12 bg-slate-800 rounded-xl" />
+          </div>
+          <div className="rounded-3xl border border-white/5 bg-slate-900/40 p-6 animate-pulse space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 rounded-2xl bg-slate-800" />
+              <div className="space-y-2">
+                <div className="h-4 w-32 bg-slate-800 rounded" />
+                <div className="h-3 w-20 bg-slate-800 rounded" />
+              </div>
+            </div>
+            <div className="h-12 bg-slate-800 rounded-xl" />
+          </div>
+        </div>
+      ) : sources.length === 0 ? (
+        <EmptyState
+          title="No Sources Registered"
+          description="Register your first opportunity source platform to begin monitoring and ingesting listings."
+          icon={Database}
+          actionText="Register First Source"
+          onAction={() => setShowAddModal(true)}
+        />
+      ) : (
+        /* Sources Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {sources.map((source) => {
+            const isIngesting = ingestingId === source.id;
+            const displayType = (source.type || "job_portal").replace("_", " ");
 
-          return (
-            <div
-              key={source.id}
-              className="rounded-3xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-md shadow-xl flex flex-col justify-between transition-all hover:border-white/20"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
-                      <Globe className="h-6 w-6" />
+            return (
+              <div
+                key={source.id}
+                className="rounded-3xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-md shadow-xl flex flex-col justify-between transition-all hover:border-white/20"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                        <Globe className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-white">{source.name}</h3>
+                        <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300 capitalize">
+                          {displayType}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-base font-bold text-white">{source.name}</h3>
-                      <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300 capitalize">
-                        {source.opportunity_type.replace("_", " ")}
+
+                    {/* Active Toggle Button */}
+                    <button
+                      onClick={() => handleToggleActive(source)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border transition-colors ${
+                        source.active
+                          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                          : "bg-slate-800 text-slate-400 border-white/10"
+                      }`}
+                    >
+                      {source.active ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                          <span>Active</span>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="h-3.5 w-3.5 text-slate-400" />
+                          <span>Inactive</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* URL and Metadata */}
+                  <div className="mt-4 space-y-2 text-xs">
+                    <div className="flex items-center gap-1.5 text-slate-400">
+                      <span className="text-slate-500 font-semibold">Endpoint:</span>
+                      <a
+                        href={source.base_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-cyan-400 hover:underline truncate max-w-xs font-mono text-[11px] flex items-center gap-1"
+                      >
+                        <span>{source.base_url}</span>
+                        <ExternalLink className="h-3 w-3 inline shrink-0" />
+                      </a>
+                    </div>
+
+                    <div className="flex items-center justify-between py-1 border-t border-white/5 text-slate-400">
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5 text-slate-500" />
+                        <span>Last Ingested:</span>
+                      </span>
+                      <span className="font-medium text-slate-200">
+                        {source.last_checked_at
+                          ? formatDate(source.last_checked_at)
+                          : "Never polled"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between py-1 border-t border-white/5 text-slate-400">
+                      <span>Source ID:</span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        {source.id}
                       </span>
                     </div>
                   </div>
+                </div>
 
-                  {/* Active Toggle Button */}
+                {/* Action Buttons */}
+                <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
                   <button
-                    onClick={() => handleToggleActive(source)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border transition-colors ${
-                      source.active
-                        ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                        : "bg-slate-800 text-slate-400 border-white/10"
-                    }`}
+                    onClick={() => handleDeleteSource(source)}
+                    className="inline-flex items-center gap-1 text-xs text-rose-400 hover:text-rose-300 transition-colors p-1"
+                    title="Delete source"
                   >
-                    {source.active ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                        <span>Active</span>
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="h-3.5 w-3.5 text-slate-400" />
-                        <span>Inactive</span>
-                      </>
-                    )}
+                    <Trash2 className="h-4 w-4" />
+                    <span className="hidden sm:inline">Delete</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleTriggerIngest(source)}
+                    disabled={isIngesting || !source.active}
+                    className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-cyan-900/30 transition-all disabled:opacity-40"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${isIngesting ? "animate-spin" : ""}`} />
+                    <span>{isIngesting ? "Ingesting..." : "Trigger Ingestion"}</span>
                   </button>
                 </div>
-
-                {/* URL and Rate Limit */}
-                <div className="mt-4 space-y-2 text-xs">
-                  <div className="flex items-center gap-1.5 text-slate-400">
-                    <span className="text-slate-500 font-semibold">Endpoint:</span>
-                    <a
-                      href={source.base_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-cyan-400 hover:underline truncate max-w-xs font-mono text-[11px] flex items-center gap-1"
-                    >
-                      <span>{source.base_url}</span>
-                      <ExternalLink className="h-3 w-3 inline shrink-0" />
-                    </a>
-                  </div>
-
-                  <div className="flex items-center justify-between py-1 border-t border-white/5 text-slate-400">
-                    <span>Rate Limit:</span>
-                    <span className="font-mono text-slate-200">{source.rate_limit_rpm} req/min</span>
-                  </div>
-
-                  <div className="flex items-center justify-between py-1 border-t border-white/5 text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-slate-500" />
-                      <span>Last Checked:</span>
-                    </span>
-                    <span className="font-medium text-slate-200">
-                      {source.last_checked_at
-                        ? formatDate(source.last_checked_at)
-                        : "Never polled"}
-                    </span>
-                  </div>
-                </div>
               </div>
-
-              {/* Action Buttons */}
-              <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
-                <span className="text-[11px] text-slate-500 font-mono">
-                  ID: {source.id.substring(0, 8)}...
-                </span>
-
-                <button
-                  onClick={() => handleTriggerIngest(source)}
-                  disabled={isIngesting || !source.active}
-                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-cyan-900/30 transition-all disabled:opacity-40"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${isIngesting ? "animate-spin" : ""}`} />
-                  <span>{isIngesting ? "Ingesting..." : "Trigger Ingestion"}</span>
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Add Source Modal */}
       {showAddModal && (
@@ -288,7 +384,7 @@ export default function SourcesPage() {
                   required
                   value={newSource.name}
                   onChange={(e) => setNewSource({ ...newSource, name: e.target.value })}
-                  placeholder="e.g. RemoteOK Public Feed"
+                  placeholder="e.g. Tech Careers Portal"
                   className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white outline-none focus:border-cyan-500"
                 />
               </div>
@@ -302,27 +398,27 @@ export default function SourcesPage() {
                   required
                   value={newSource.base_url}
                   onChange={(e) => setNewSource({ ...newSource, base_url: e.target.value })}
-                  placeholder="https://..."
+                  placeholder="https://api.example.com"
                   className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white outline-none focus:border-cyan-500 font-mono text-[11px]"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-bold text-slate-300 uppercase block mb-1">
-                  Opportunity Type
+                  Source Type
                 </label>
                 <select
-                  value={newSource.opportunity_type}
+                  value={newSource.type}
                   onChange={(e) =>
-                    setNewSource({ ...newSource, opportunity_type: e.target.value })
+                    setNewSource({ ...newSource, type: e.target.value })
                   }
                   className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-500"
                 >
-                  <option value="full_time">Full Time</option>
-                  <option value="internship">Internship</option>
-                  <option value="contract">Contract</option>
-                  <option value="hackathon">Hackathon</option>
-                  <option value="fellowship">Fellowship</option>
+                  {VALID_SOURCE_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -336,9 +432,10 @@ export default function SourcesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+                  disabled={submitting}
+                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
                 >
-                  Save Source
+                  {submitting ? "Saving..." : "Save Source"}
                 </button>
               </div>
             </form>
