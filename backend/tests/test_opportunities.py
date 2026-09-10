@@ -14,13 +14,14 @@ NON_EXISTENT_ID = "00000000-0000-0000-0000-000000000000"
 @pytest.mark.asyncio
 async def test_list_opportunities(client: AsyncClient):
     """Test listing opportunities and pagination structure."""
-    response = await client.get("/api/opportunities")
+    response = await client.get("/api/opportunities?limit=100")
     assert response.status_code == 200
     data = response.json()
     assert "total" in data
     assert "items" in data
     assert data["total"] >= 1
     assert any(item["id"] == EXISTING_OPP_ID for item in data["items"])
+
 
 
 @pytest.mark.asyncio

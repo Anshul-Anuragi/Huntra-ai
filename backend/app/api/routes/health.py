@@ -35,3 +35,28 @@ async def health_check(db: AsyncSession = Depends(get_db)) -> Dict[str, str]:
             },
         )
 
+
+@router.get(
+    "/health/db",
+    summary="Dedicated Database Health Check",
+    response_description="Returns database connectivity status and ping result",
+)
+async def db_health_check(db: AsyncSession = Depends(get_db)) -> Dict[str, str]:
+    """Verify database connectivity and responsiveness."""
+    try:
+        await db.execute(text("SELECT 1;"))
+        return {
+            "status": "ok",
+            "database": "connected",
+        }
+    except Exception as exc:
+        logger.error(f"Database health check failed: {exc}")
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "status": "degraded",
+                "database": "disconnected",
+            },
+        )
+
+

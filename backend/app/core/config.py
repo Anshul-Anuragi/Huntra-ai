@@ -39,7 +39,12 @@ class Settings(BaseSettings):
         default="gemini",
         description="Active AI evaluation provider ('gemini', 'mock')"
     )
+    AI_TIMEOUT_SECONDS: float = Field(
+        default=10.0,
+        description="Timeout in seconds for AI semantic evaluation calls"
+    )
     # Notification Configuration (Stage 3 Dispatch)
+
     TELEGRAM_BOT_TOKEN: str | None = Field(
         default=None,
         description="Telegram bot token for notification delivery"
