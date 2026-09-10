@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
-from app.db.models.notification import Notification
+from app.db.models.notification import Notification, VALID_NOTIFICATION_CHANNELS
 from app.db.models.opportunity import Opportunity
 from app.notifications.base import BaseNotificationProvider
 from app.notifications.providers.mock import MockNotificationProvider
@@ -71,6 +71,13 @@ class NotificationService:
         Idempotent notification dispatch for Stage-1 eligible opportunities.
         Guarantees that sent notifications are not re-sent.
         """
+        # Validate channel against supported DB channels
+        if channel not in VALID_NOTIFICATION_CHANNELS:
+            raise HTTPException(
+                status_code=http_status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid channel '{channel}'. Supported channels: {', '.join(VALID_NOTIFICATION_CHANNELS)}",
+            )
+
         # Validate user exists
         user = await UserService.get_user_by_id(db, user_id)
         if not user:

@@ -215,3 +215,12 @@ async def test_api_dispatch_notifications_endpoint(client: AsyncClient):
         assert "qualified_count" in data
         assert "sent_count" in data
 
+
+@pytest.mark.asyncio
+async def test_api_dispatch_notifications_invalid_channel(client: AsyncClient):
+    resp = await client.post(
+        f"/api/notifications/dispatch?user_id={TEST_USER_ID}&channel=invalid_channel"
+    )
+    assert resp.status_code == 400
+    assert "Invalid channel" in resp.json()["detail"]
+

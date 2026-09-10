@@ -48,7 +48,7 @@ async def dispatch_notifications(
     user_id: UUID = Query(..., description="Target user UUID to process"),
     opportunity_id: Optional[UUID] = Query(None, description="Optional specific opportunity to dispatch"),
     include_ai: bool = Query(False, description="Whether to include Stage-2 AI evaluation in alerts"),
-    channel: str = Query("telegram", description="Delivery channel ('telegram', 'mock')"),
+    channel: str = Query("telegram", description="Delivery channel ('telegram', 'email', 'discord', 'whatsapp', 'push')"),
     recipient: Optional[str] = Query(None, description="Optional recipient override (e.g. chat_id)"),
     db: AsyncSession = Depends(get_db),
 ) -> NotificationDispatchSummary:
