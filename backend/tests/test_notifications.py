@@ -113,15 +113,16 @@ async def test_mock_provider_offline():
 
 @pytest.mark.asyncio
 async def test_dispatch_user_notifications_success_and_idempotency(db_session: AsyncSession):
-    mock_provider = MockNotificationProvider(channel_name="telegram")
+    mock_provider = MockNotificationProvider(channel_name="email")
 
     # 1. First Dispatch -> should send 1 notification for eligible test opportunity
+    # Use email channel to avoid collision with live telegram/whatsapp records in test DB
     summary = await NotificationService.dispatch_user_notifications(
         db=db_session,
         user_id=TEST_USER_ID,
         opportunity_id=TEST_OPPORTUNITY_ID,
         include_ai=False,
-        channel="telegram",
+        channel="email",
         provider_override=mock_provider,
     )
 
@@ -139,7 +140,7 @@ async def test_dispatch_user_notifications_success_and_idempotency(db_session: A
         user_id=TEST_USER_ID,
         opportunity_id=TEST_OPPORTUNITY_ID,
         include_ai=False,
-        channel="telegram",
+        channel="email",
         provider_override=mock_provider,
     )
 
