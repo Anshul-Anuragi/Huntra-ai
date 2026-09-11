@@ -75,10 +75,11 @@ export default function OpportunitiesPage() {
           const q = searchQuery.toLowerCase();
           const matchTitle = opp.title.toLowerCase().includes(q);
           const matchComp = opp.company.toLowerCase().includes(q);
-          const matchDesc = opp.description?.toLowerCase().includes(q);
-          const matchSkill = opp.skills?.some((s) =>
-            s.skill_name.toLowerCase().includes(q)
-          );
+          const matchSkill = opp.skills?.some((s) => {
+            const skillName = typeof s === "string" ? s : (s as any)?.skill_name || "";
+            return skillName.toLowerCase().includes(q);
+          });
+          const matchDesc = opp.description ? opp.description.toLowerCase().includes(q) : false;
           if (!matchTitle && !matchComp && !matchDesc && !matchSkill) return false;
         }
 

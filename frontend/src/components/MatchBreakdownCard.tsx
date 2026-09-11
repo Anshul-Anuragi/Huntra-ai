@@ -17,7 +17,7 @@ export function MatchBreakdownCard({ score, breakdown }: MatchBreakdownCardProps
     },
     {
       label: "Skills Overlap",
-      score: breakdown.skill_score,
+      score: breakdown.skills_score ?? breakdown.skill_score ?? 0,
       max: breakdown.max_skill || 30,
       description: `${breakdown.matched_skills?.length || 0} skills matched`,
     },

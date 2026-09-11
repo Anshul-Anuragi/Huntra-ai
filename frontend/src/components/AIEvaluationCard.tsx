@@ -69,7 +69,7 @@ export function AIEvaluationCard({
   }
 
   const recBadge = getRecommendationBadge(evaluation.recommendation);
-  const urgBadge = getUrgencyBadge(evaluation.urgency);
+  const urgBadge = getUrgencyBadge(evaluation.application_urgency || evaluation.urgency);
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-purple-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/80 to-purple-950/20 p-6 shadow-2xl backdrop-blur-md">
@@ -93,10 +93,12 @@ export function AIEvaluationCard({
             </div>
             <p className="text-xs text-slate-400">
               Confidence: {Math.round(evaluation.confidence * 100)}% • Evaluated at{" "}
-              {new Date(evaluation.evaluated_at).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {evaluation.evaluated_at
+                ? new Date(evaluation.evaluated_at).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "Latest Run"}
             </p>
           </div>
         </div>
@@ -125,7 +127,7 @@ export function AIEvaluationCard({
           Executive Fit Synthesis
         </h4>
         <p className="mt-1 text-sm text-slate-200 leading-relaxed">
-          {evaluation.evaluation_summary}
+          {evaluation.evaluation_summary || (evaluation.key_reasons && evaluation.key_reasons[0]) || "Deep semantic evaluation completed by Gemini."}
         </p>
       </div>
 
@@ -154,8 +156,8 @@ export function AIEvaluationCard({
             <span>Considerations & Gaps</span>
           </h4>
           <ul className="space-y-1.5">
-            {evaluation.potential_concerns && evaluation.potential_concerns.length > 0 ? (
-              evaluation.potential_concerns.map((concern, idx) => (
+            {(evaluation.concerns || evaluation.potential_concerns) && (evaluation.concerns || evaluation.potential_concerns)!.length > 0 ? (
+              (evaluation.concerns || evaluation.potential_concerns)!.map((concern, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
                   <span className="text-amber-400 font-bold mt-0.5">•</span>
                   <span>{concern}</span>

@@ -63,7 +63,7 @@ export default function DashboardPage() {
         const matchRes = await api.runUserMatching(DEFAULT_USER_ID, {
           include_ai: true,
         });
-        setMatches(matchRes.matches || []);
+        setMatches(matchRes.matches || matchRes.qualified_matches || []);
       } catch (matchErr) {
         console.warn("Matching failed or partial:", matchErr);
       }
@@ -117,17 +117,20 @@ export default function DashboardPage() {
         channel: "telegram",
       });
 
-      if (result.successful_dispatches > 0) {
+      const sent = (result.sent_count ?? 0) > 0 || (result.successful_dispatches ?? 0) > 0;
+      const failed = (result.failed_count ?? 0) > 0 || (result.failed_dispatches ?? 0) > 0;
+
+      if (sent) {
         showToast(
           "success",
           "Notification Dispatched!",
-          `Alert successfully sent via Telegram for ${result.details[0]?.opportunity_title || "opportunity"}`
+          `Alert successfully sent via Telegram for ${result.details?.[0]?.opportunity_title || "opportunity"}`
         );
-      } else if (result.failed_dispatches > 0) {
+      } else if (failed) {
         showToast(
           "error",
           "Dispatch Failed",
-          result.details[0]?.detail || "Telegram bot was unable to deliver message."
+          result.details?.[0]?.detail || "Telegram bot was unable to deliver message."
         );
       } else {
         showToast(

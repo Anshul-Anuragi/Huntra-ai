@@ -107,7 +107,7 @@ export default function PreferencesPage() {
 
         // Run match preview
         const matchRes = await api.runUserMatching(userId, { include_ai: false });
-        setPreviewMatches(matchRes.matches || []);
+        setPreviewMatches(matchRes.matches || matchRes.qualified_matches || []);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to load preferences";
         showToast("error", "Error", msg);
@@ -140,7 +140,7 @@ export default function PreferencesPage() {
 
       // Refresh preview
       const matchRes = await api.runUserMatching(selectedUserId, { include_ai: false });
-      setPreviewMatches(matchRes.matches || []);
+      setPreviewMatches(matchRes.matches || matchRes.qualified_matches || []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save preferences";
       showToast("error", "Save Failed", msg);

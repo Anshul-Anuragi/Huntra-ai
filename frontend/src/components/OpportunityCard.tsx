@@ -119,8 +119,9 @@ export function OpportunityCard({
         {opportunity.skills && opportunity.skills.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {opportunity.skills.slice(0, 5).map((s, idx) => {
+              const skillName = typeof s === "string" ? s : (s as any)?.skill_name || "";
               const isMatched = match?.score_breakdown?.matched_skills?.some(
-                (ms) => ms.toLowerCase() === s.skill_name.toLowerCase()
+                (ms) => ms.toLowerCase() === skillName.toLowerCase()
               );
 
               return (
@@ -132,7 +133,7 @@ export function OpportunityCard({
                       : "bg-slate-800/80 text-slate-300 border-white/5"
                   }`}
                 >
-                  {s.skill_name}
+                  {skillName}
                 </span>
               );
             })}
@@ -167,7 +168,7 @@ export function OpportunityCard({
           )}
 
           <a
-            href={opportunity.source_url}
+            href={opportunity.url || opportunity.source_url}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors"

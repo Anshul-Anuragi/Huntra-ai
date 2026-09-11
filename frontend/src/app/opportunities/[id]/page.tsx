@@ -50,8 +50,9 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
             opportunity_id: id,
             include_ai: includeAI,
           });
-          if (matchRes.matches && matchRes.matches.length > 0) {
-            setMatch(matchRes.matches[0]);
+          const foundMatch = matchRes.matches?.[0] || matchRes.qualified_matches?.[0];
+          if (foundMatch) {
+            setMatch(foundMatch);
           }
         } catch (matchErr) {
           console.warn("Matching failed for opportunity:", matchErr);
@@ -78,8 +79,9 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
         opportunity_id: id,
         include_ai: true,
       });
-      if (matchRes.matches && matchRes.matches.length > 0) {
-        setMatch(matchRes.matches[0]);
+      const foundMatch = matchRes.matches?.[0] || matchRes.qualified_matches?.[0];
+      if (foundMatch) {
+        setMatch(foundMatch);
         showToast("success", "AI Analysis Complete", "Gemini semantic qualification generated.");
       }
     } catch (err: unknown) {
@@ -100,10 +102,13 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
         channel: "telegram",
       });
 
-      if (result.successful_dispatches > 0) {
+      const sent = (result.sent_count ?? 0) > 0 || (result.successful_dispatches ?? 0) > 0;
+      const failed = (result.failed_count ?? 0) > 0 || (result.failed_dispatches ?? 0) > 0;
+
+      if (sent) {
         showToast("success", "Alert Delivered!", "Telegram message sent with match intelligence.");
-      } else if (result.failed_dispatches > 0) {
-        showToast("error", "Dispatch Failed", result.details[0]?.detail || "Telegram bot delivery failed.");
+      } else if (failed) {
+        showToast("error", "Dispatch Failed", result.details?.[0]?.detail || "Telegram bot delivery failed.");
       } else {
         showToast("info", "Already Dispatched", "Idempotent delivery check: Notification already sent.");
       }
@@ -228,7 +233,7 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
               </button>
 
               <a
-                href={opportunity.source_url}
+                href={opportunity.url || opportunity.source_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-900/30 transition-all"
@@ -294,14 +299,17 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {opportunity.skills && opportunity.skills.length > 0 ? (
-                opportunity.skills.map((s, idx) => (
-                  <span
-                    key={idx}
-                    className="rounded-lg bg-slate-800 border border-white/10 px-2.5 py-1 text-xs font-medium text-slate-200"
-                  >
-                    {s.skill_name}
-                  </span>
-                ))
+                opportunity.skills.map((s, idx) => {
+                  const skillName = typeof s === "string" ? s : (s as any)?.skill_name || "";
+                  return (
+                    <span
+                      key={idx}
+                      className="rounded-lg bg-slate-800 border border-white/10 px-2.5 py-1 text-xs font-medium text-slate-200"
+                    >
+                      {skillName}
+                    </span>
+                  );
+                })
               ) : (
                 <span className="text-xs text-slate-500 italic">No skills extracted</span>
               )}
