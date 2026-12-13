@@ -7,6 +7,7 @@ import {
   Radar,
   LayoutDashboard,
   Compass,
+  Sparkles,
   Sliders,
   Database,
   Bell,
@@ -22,6 +23,7 @@ export const DEFAULT_USER_ID = "704ff98d-3d04-4a05-9f74-fa9b8a82a214";
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/opportunities", label: "Opportunities", icon: Compass },
+  { href: "/agent", label: "AI Agent", icon: Sparkles },
   { href: "/preferences", label: "Preferences", icon: Sliders },
   { href: "/sources", label: "Sources", icon: Database },
   { href: "/notifications", label: "Notifications", icon: Bell },

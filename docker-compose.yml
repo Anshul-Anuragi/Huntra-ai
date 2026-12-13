@@ -83,6 +83,9 @@ services:
 
       NODE_ENV: production
 
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      BACKEND_URL: "http://backend:8000"
+
     volumes:
       - n8n_data:/home/node/.n8n
 

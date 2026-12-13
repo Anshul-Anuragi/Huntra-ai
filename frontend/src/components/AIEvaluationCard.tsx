@@ -6,6 +6,9 @@ import {
   Flame,
   ThumbsUp,
   Brain,
+  Check,
+  X,
+  Target,
 } from "lucide-react";
 import { Stage2AIEvaluation } from "@/lib/types";
 import { getRecommendationBadge, getUrgencyBadge } from "@/lib/utils";
@@ -43,14 +46,13 @@ export function AIEvaluationCard({
         <div className="mt-5 text-center py-6">
           <Sparkles className="h-10 w-10 text-slate-600 mx-auto mb-3" />
           <h4 className="text-sm font-semibold text-slate-300">
-            {stage1Eligible
-              ? "Eligible for AI Deep Evaluation"
-              : "Opportunity Below Stage-1 AI Gating Threshold (< 70%)"}
+            AI evaluation not available for this opportunity.
           </h4>
-          <p className="mt-1 text-xs text-slate-400 max-w-md mx-auto">
+          <p className="mt-1.5 text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+            Stage-1 deterministic matching is still available.{" "}
             {stage1Eligible
               ? "This candidate has passed deterministic qualification criteria (score >= 70%). Click below to invoke Google Gemini AI semantic synthesis."
-              : "To conserve token costs and enforce deterministic hard constraints, Stage-2 AI evaluation is strictly reserved for opportunities with a Stage-1 fit >= 70%."}
+              : "To conserve tokens and enforce strict deterministic criteria, Stage-2 AI evaluation is reserved for opportunities with Stage-1 fit >= 70%."}
           </p>
 
           {stage1Eligible && onTriggerEvaluation && (
@@ -103,8 +105,13 @@ export function AIEvaluationCard({
           </div>
         </div>
 
-        {/* Badges */}
-        <div className="flex items-center gap-2">
+        {/* Badges: Relevance Score, Urgency, Recommendation */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border border-purple-500/40 bg-purple-500/20 text-purple-200 uppercase tracking-wider">
+            <Target className="h-3 w-3 text-purple-400" />
+            <span>Fit: {evaluation.relevance_score}/100</span>
+          </span>
+
           <span
             className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border uppercase tracking-wider ${urgBadge.color}`}
           >
@@ -127,11 +134,13 @@ export function AIEvaluationCard({
           Executive Fit Synthesis
         </h4>
         <p className="mt-1 text-sm text-slate-200 leading-relaxed">
-          {evaluation.evaluation_summary || (evaluation.key_reasons && evaluation.key_reasons[0]) || "Deep semantic evaluation completed by Gemini."}
+          {evaluation.evaluation_summary ||
+            (evaluation.key_reasons && evaluation.key_reasons[0]) ||
+            "Deep semantic evaluation completed by Gemini."}
         </p>
       </div>
 
-      {/* Decision Grid */}
+      {/* Decision Grid: Key Drivers & Considerations */}
       <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Key Reasons */}
         <div className="rounded-xl border border-white/5 bg-slate-950/40 p-4">
@@ -140,12 +149,16 @@ export function AIEvaluationCard({
             <span>Key Fit Drivers</span>
           </h4>
           <ul className="space-y-1.5">
-            {evaluation.key_reasons?.map((reason, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
-                <span className="text-emerald-400 font-bold mt-0.5">•</span>
-                <span>{reason}</span>
-              </li>
-            ))}
+            {evaluation.key_reasons && evaluation.key_reasons.length > 0 ? (
+              evaluation.key_reasons.map((reason, idx) => (
+                <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
+                  <span className="text-emerald-400 font-bold mt-0.5">•</span>
+                  <span>{reason}</span>
+                </li>
+              ))
+            ) : (
+              <li className="text-xs text-slate-400 italic">No specific reasons provided</li>
+            )}
           </ul>
         </div>
 
@@ -156,7 +169,8 @@ export function AIEvaluationCard({
             <span>Considerations & Gaps</span>
           </h4>
           <ul className="space-y-1.5">
-            {(evaluation.concerns || evaluation.potential_concerns) && (evaluation.concerns || evaluation.potential_concerns)!.length > 0 ? (
+            {(evaluation.concerns || evaluation.potential_concerns) &&
+            (evaluation.concerns || evaluation.potential_concerns)!.length > 0 ? (
               (evaluation.concerns || evaluation.potential_concerns)!.map((concern, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
                   <span className="text-amber-400 font-bold mt-0.5">•</span>
@@ -169,6 +183,50 @@ export function AIEvaluationCard({
           </ul>
         </div>
       </div>
+
+      {/* Matched & Missing Requirements (Semantic Breakdown) */}
+      {((evaluation.matched_requirements && evaluation.matched_requirements.length > 0) ||
+        (evaluation.missing_requirements && evaluation.missing_requirements.length > 0)) && (
+        <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-4">
+          {evaluation.matched_requirements && evaluation.matched_requirements.length > 0 && (
+            <div>
+              <h5 className="flex items-center gap-1 text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-2">
+                <Check className="h-3.5 w-3.5" />
+                <span>Matched Requirements ({evaluation.matched_requirements.length})</span>
+              </h5>
+              <div className="flex flex-wrap gap-1.5">
+                {evaluation.matched_requirements.map((req, idx) => (
+                  <span
+                    key={idx}
+                    className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 border border-emerald-500/30"
+                  >
+                    {req}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {evaluation.missing_requirements && evaluation.missing_requirements.length > 0 && (
+            <div>
+              <h5 className="flex items-center gap-1 text-[11px] font-bold text-amber-400 uppercase tracking-wider mb-2">
+                <X className="h-3.5 w-3.5" />
+                <span>Missing Requirements ({evaluation.missing_requirements.length})</span>
+              </h5>
+              <div className="flex flex-wrap gap-1.5">
+                {evaluation.missing_requirements.map((req, idx) => (
+                  <span
+                    key={idx}
+                    className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300 border border-amber-500/20"
+                  >
+                    {req}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

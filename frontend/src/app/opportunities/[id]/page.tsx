@@ -19,7 +19,8 @@ import { Opportunity, MatchResult } from "@/lib/types";
 import { MatchScoreBadge } from "@/components/MatchScoreBadge";
 import { MatchBreakdownCard } from "@/components/MatchBreakdownCard";
 import { AIEvaluationCard } from "@/components/AIEvaluationCard";
-import { DEFAULT_USER_ID } from "@/components/Navbar";
+import { AppLayout } from "@/components/AppLayout";
+import { useAuth, DEFAULT_USER_ID } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
 import { useToast } from "@/components/Toast";
 
@@ -30,6 +31,8 @@ interface OpportunityDetailPageProps {
 export default function OpportunityDetailPage({ params }: OpportunityDetailPageProps) {
   const { id } = use(params);
   const { showToast } = useToast();
+  const { currentUser } = useAuth();
+  const activeUserId = currentUser?.id || DEFAULT_USER_ID;
 
   const [loading, setLoading] = useState(true);
   const [evaluatingAI, setEvaluatingAI] = useState(false);
@@ -46,7 +49,7 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
 
         // Run matching specifically for this opportunity
         try {
-          const matchRes = await api.runUserMatching(DEFAULT_USER_ID, {
+          const matchRes = await api.runUserMatching(activeUserId, {
             opportunity_id: id,
             include_ai: includeAI,
           });
@@ -64,7 +67,7 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
         setLoading(false);
       }
     },
-    [id, showToast]
+    [id, activeUserId, showToast]
   );
 
   useEffect(() => {
@@ -75,7 +78,7 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
     setEvaluatingAI(true);
     showToast("info", "Gemini Evaluation", "Running deep semantic AI analysis with Google Gemini...");
     try {
-      const matchRes = await api.runUserMatching(DEFAULT_USER_ID, {
+      const matchRes = await api.runUserMatching(activeUserId, {
         opportunity_id: id,
         include_ai: true,
       });
@@ -96,21 +99,20 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
     setDispatching(true);
     try {
       const result = await api.dispatchNotifications({
-        user_id: DEFAULT_USER_ID,
+        user_id: activeUserId,
         opportunity_id: id,
         include_ai: true,
         channel: "telegram",
       });
 
-      const sent = (result.sent_count ?? 0) > 0 || (result.successful_dispatches ?? 0) > 0;
-      const failed = (result.failed_count ?? 0) > 0 || (result.failed_dispatches ?? 0) > 0;
-
-      if (sent) {
+      if (result.sent_count > 0) {
         showToast("success", "Alert Delivered!", "Telegram message sent with match intelligence.");
-      } else if (failed) {
-        showToast("error", "Dispatch Failed", result.details?.[0]?.detail || "Telegram bot delivery failed.");
+      } else if (result.failed_count > 0) {
+        showToast("error", "Dispatch Failed", `${result.failed_count} delivery failed via Telegram bot.`);
+      } else if (result.skipped_duplicate_count > 0) {
+        showToast("info", "Already Dispatched", "Notification was previously sent (idempotent delivery enforced).");
       } else {
-        showToast("info", "Already Dispatched", "Idempotent delivery check: Notification already sent.");
+        showToast("info", "No Dispatch", "Opportunity does not qualify for notification dispatch.");
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Dispatch failed";
@@ -122,29 +124,33 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
 
   if (loading) {
     return (
-      <div className="space-y-6 animate-pulse py-8">
-        <div className="h-6 w-32 bg-slate-800 rounded" />
-        <div className="h-32 w-full bg-slate-900 rounded-3xl" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="h-64 bg-slate-900 rounded-2xl" />
-          <div className="h-64 bg-slate-900 rounded-2xl" />
+      <AppLayout>
+        <div className="space-y-6 animate-pulse py-8">
+          <div className="h-6 w-32 bg-slate-800 rounded" />
+          <div className="h-32 w-full bg-slate-900 rounded-3xl" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="h-64 bg-slate-900 rounded-2xl" />
+            <div className="h-64 bg-slate-900 rounded-2xl" />
+          </div>
         </div>
-      </div>
+      </AppLayout>
     );
   }
 
   if (!opportunity) {
     return (
-      <div className="text-center py-16">
-        <h2 className="text-lg font-bold text-white">Opportunity Not Found</h2>
-        <p className="mt-1 text-xs text-slate-400">The requested opportunity does not exist or was removed.</p>
-        <Link
-          href="/opportunities"
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white"
-        >
-          Back to Opportunities
-        </Link>
-      </div>
+      <AppLayout>
+        <div className="text-center py-16">
+          <h2 className="text-lg font-bold text-white">Opportunity Not Found</h2>
+          <p className="mt-1 text-xs text-slate-400">The requested opportunity does not exist or was removed.</p>
+          <Link
+            href="/opportunities"
+            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white"
+          >
+            Back to Opportunities
+          </Link>
+        </div>
+      </AppLayout>
     );
   }
 
@@ -152,13 +158,14 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
   const stage1Eligible = score !== undefined && score >= 70;
 
   return (
-    <div className="space-y-8">
-      {/* Back button */}
-      <div>
-        <Link
-          href="/opportunities"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors"
-        >
+    <AppLayout>
+      <div className="space-y-8">
+        {/* Back button */}
+        <div>
+          <Link
+            href="/opportunities"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors"
+          >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Opportunities</span>
         </Link>
@@ -351,6 +358,7 @@ export default function OpportunityDetailPage({ params }: OpportunityDetailPageP
         </div>
       </div>
     </div>
-  );
+  </AppLayout>
+);
 }
 

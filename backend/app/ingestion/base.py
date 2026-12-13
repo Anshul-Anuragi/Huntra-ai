@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 from typing import Any, List
 from uuid import UUID
 
+from app.schemas.opportunity import OpportunityCreate
+
 
 class BaseSourceAdapter(ABC):
     """Abstract base class for all external opportunity source adapters."""
@@ -18,6 +20,11 @@ class BaseSourceAdapter(ABC):
     @abstractmethod
     def parse(self, raw_data: Any) -> List[dict]:
         """Parse raw response payload into a list of raw listing dictionaries."""
+        pass
+
+    @abstractmethod
+    def normalize(self, raw_item: dict) -> OpportunityCreate:
+        """Normalize a raw listing item into the Canonical OpportunityCreate model."""
         pass
 
     async def run(self) -> List[dict]:

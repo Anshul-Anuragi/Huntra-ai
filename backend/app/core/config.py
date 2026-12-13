@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "Opportunity Radar API"
+    PROJECT_NAME: str = "Huntra AI API"
     VERSION: str = "0.1.0"
     API_V1_STR: str = "/api"
     
@@ -60,6 +60,28 @@ class Settings(BaseSettings):
     NOTIFICATION_TIMEOUT_SECONDS: float = Field(
         default=10.0,
         description="Timeout in seconds for notification provider dispatch"
+    )
+
+    # External Source Configuration (Phase 8 Multi-Source Adapters)
+    BRABBLE_API_KEY: str | None = Field(
+        default=None,
+        description="API key for Brabble Hackathons & Competitions API"
+    )
+    BRABBLE_BASE_URL: str = Field(
+        default="https://brabble.ai/api",
+        description="Base URL for Brabble API"
+    )
+    HACKCLUB_BASE_URL: str = Field(
+        default="https://events.hackclub.com/api",
+        description="Base URL for Hack Club Events API"
+    )
+    THEIRSTACK_API_KEY: str | None = Field(
+        default=None,
+        description="API key for TheirStack Jobs Search API (optional, quota-constrained)"
+    )
+    THEIRSTACK_BASE_URL: str = Field(
+        default="https://api.theirstack.com/v1",
+        description="Base URL for TheirStack API"
     )
 
     model_config = SettingsConfigDict(

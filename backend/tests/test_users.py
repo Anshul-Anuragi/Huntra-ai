@@ -83,3 +83,28 @@ async def test_update_user_preferences(client: AsyncClient):
     restored = restore_res.json()
     assert restored["minimum_match_score"] == orig_data["minimum_match_score"]
 
+
+@pytest.mark.asyncio
+async def test_create_user_and_preferences(client: AsyncClient):
+    """Verify creating a new user and ensuring default preferences are initialized."""
+    test_email = f"scout_{uuid.uuid4().hex[:6]}@test.com"
+    payload = {
+        "name": "Sarah Connor",
+        "email": test_email,
+    }
+    create_res = await client.post("/api/users", json=payload)
+    assert create_res.status_code == 201
+    user_data = create_res.json()
+    assert user_data["name"] == "Sarah Connor"
+    assert user_data["email"] == test_email
+    new_user_id = user_data["id"]
+
+    # Verify default preferences were automatically seeded
+    pref_res = await client.get(f"/api/users/{new_user_id}/preferences")
+    assert pref_res.status_code == 200
+    pref_data = pref_res.json()
+    assert pref_data["user_id"] == new_user_id
+    assert "Software Engineer" in pref_data["target_roles"]
+    assert pref_data["minimum_match_score"] == 70.0
+
+

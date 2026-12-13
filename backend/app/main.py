@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Opportunity Radar Application and Matching Engine API",
+    description="Huntra AI Application and Matching Engine API",
     docs_url="/docs",
     openapi_url="/openapi.json",
     lifespan=lifespan,

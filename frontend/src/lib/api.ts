@@ -1,4 +1,5 @@
 import {
+  AgentRecommendationResponse,
   HealthResponse,
   IngestionSummary,
   MatchResult,
@@ -6,11 +7,13 @@ import {
   NotificationRecord,
   Opportunity,
   OpportunityListResponse,
+  OpportunityRecommendationItem,
   Source,
   SourceCreate,
   SourceUpdate,
   Stage2AIEvaluation,
   User,
+  UserCreate,
   UserMatchingResponse,
   UserPreference,
   UserPreferenceUpdate,
@@ -102,6 +105,13 @@ export const api = {
   // Users & Preferences
   async getUsers(): Promise<User[]> {
     return request<User[]>("/users");
+  },
+
+  async createUser(data: UserCreate): Promise<User> {
+    return request<User>("/users", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   },
 
   async getUser(userId: string): Promise<User> {
@@ -321,6 +331,26 @@ export const api = {
 
     return request<NotificationDispatchSummary>(`/notifications/dispatch?${query.toString()}`, {
       method: "POST",
+    });
+  },
+
+  // AI Agent Intelligence & Recommendations
+  async getAgentRecommendations(params: {
+    user_id: string;
+    query?: string;
+    opportunity_id?: string;
+    limit?: number;
+    include_stage2_ai?: boolean;
+  }): Promise<AgentRecommendationResponse> {
+    return request<AgentRecommendationResponse>("/agent/recommendations", {
+      method: "POST",
+      body: JSON.stringify({
+        user_id: params.user_id,
+        query: params.query || null,
+        opportunity_id: params.opportunity_id || null,
+        limit: params.limit ?? 5,
+        include_stage2_ai: params.include_stage2_ai ?? true,
+      }),
     });
   },
 };

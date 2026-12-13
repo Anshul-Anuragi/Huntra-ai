@@ -14,7 +14,8 @@ import {
 import { api } from "@/lib/api";
 import { UserPreference, User, MatchResult } from "@/lib/types";
 import { TagInput } from "@/components/TagInput";
-import { DEFAULT_USER_ID } from "@/components/Navbar";
+import { AppLayout } from "@/components/AppLayout";
+import { useAuth, DEFAULT_USER_ID } from "@/context/AuthContext";
 import { useToast } from "@/components/Toast";
 import { MatchScoreBadge } from "@/components/MatchScoreBadge";
 
@@ -66,12 +67,26 @@ const ALL_OPPORTUNITY_TYPES = [
 
 export default function PreferencesPage() {
   const { showToast } = useToast();
+  const { currentUser, users: authUsers, login } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [previewing, setPreviewing] = useState(false);
 
-  const [users, setUsers] = useState<User[]>([]);
-  const [selectedUserId, setSelectedUserId] = useState<string>(DEFAULT_USER_ID);
+  const [users, setUsers] = useState<User[]>(authUsers);
+  const [selectedUserId, setSelectedUserId] = useState<string>(currentUser?.id || DEFAULT_USER_ID);
+
+  useEffect(() => {
+    if (currentUser?.id) {
+      setSelectedUserId(currentUser.id);
+    }
+  }, [currentUser?.id]);
+
+  useEffect(() => {
+    if (authUsers.length > 0) {
+      setUsers(authUsers);
+    }
+  }, [authUsers]);
 
   // Form state
   const [targetRoles, setTargetRoles] = useState<string[]>([]);
@@ -88,6 +103,7 @@ export default function PreferencesPage() {
   const loadPreferences = useCallback(
     async (userId: string) => {
       setLoading(true);
+      setError(null);
       try {
         const [pref, userList] = await Promise.all([
           api.getUserPreferences(userId),
@@ -110,6 +126,7 @@ export default function PreferencesPage() {
         setPreviewMatches(matchRes.matches || matchRes.qualified_matches || []);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to load preferences";
+        setError(msg);
         showToast("error", "Error", msg);
       } finally {
         setLoading(false);
@@ -160,39 +177,62 @@ export default function PreferencesPage() {
   const qualifiedCount = previewMatches.filter((m) => m.score >= minScore).length;
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Sliders className="h-6 w-6 text-emerald-400" />
-            <h1 className="text-2xl font-extrabold text-white tracking-tight">
-              Candidate Preferences & Matching Criteria
-            </h1>
+    <AppLayout>
+      <div className="space-y-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sliders className="h-6 w-6 text-emerald-400" />
+              <h1 className="text-2xl font-extrabold text-white tracking-tight">
+                Candidate Preferences & Matching Criteria
+              </h1>
+            </div>
+            <p className="text-xs text-slate-400 mt-1">
+              Configure the 100-point deterministic matching engine parameters for autonomous discovery.
+            </p>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Configure the 100-point deterministic matching engine parameters for autonomous discovery.
-          </p>
+
+          {/* User Switcher */}
+          {users.length > 0 && (
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-medium text-slate-400">Candidate:</label>
+              <select
+                value={selectedUserId}
+                onChange={(e) => {
+                  const u = users.find((user) => user.id === e.target.value);
+                  if (u) {
+                    login(u.id);
+                    setSelectedUserId(u.id);
+                  }
+                }}
+                className="rounded-xl border border-white/10 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-emerald-500/50"
+              >
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.email})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
-        {/* User Switcher */}
-        {users.length > 0 && (
+      {/* Error banner if backend connection failed */}
+      {error && !loading && (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-4 flex items-center justify-between gap-3 text-xs text-rose-300">
           <div className="flex items-center gap-2">
-            <label className="text-xs font-medium text-slate-400">Candidate:</label>
-            <select
-              value={selectedUserId}
-              onChange={(e) => setSelectedUserId(e.target.value)}
-              className="rounded-xl border border-white/10 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-emerald-500/50"
-            >
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name} ({u.email})
-                </option>
-              ))}
-            </select>
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <span>Unable to load preferences: {error}. Please verify backend status.</span>
           </div>
-        )}
-      </div>
+          <button
+            onClick={() => loadPreferences(selectedUserId)}
+            className="rounded-lg bg-rose-600/30 hover:bg-rose-600/50 px-3 py-1 font-semibold text-rose-200 border border-rose-500/30 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Form Column */}
@@ -410,7 +450,8 @@ export default function PreferencesPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </AppLayout>
   );
 }
 

@@ -60,3 +60,8 @@ class JobOpportunitiesApiAdapter(BaseSourceAdapter):
 
         return []
 
+    def normalize(self, raw_item: dict):
+        """Normalize raw item via canonical normalizer."""
+        from app.ingestion.normalizer import normalize_job_opportunities_api_item
+        return normalize_job_opportunities_api_item(raw_item, self.source_id)
+

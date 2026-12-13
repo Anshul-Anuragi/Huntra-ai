@@ -18,19 +18,16 @@ logger = logging.getLogger(__name__)
 class IngestionService:
     @staticmethod
     def get_adapter_for_source(source: Source) -> BaseSourceAdapter:
-        """Resolve and instantiate the correct source adapter based on source configuration."""
-        # Standard Job Opportunities API adapter (handles https://api.jobopportunitiesapi.org and job portals)
-        return JobOpportunitiesApiAdapter(
-            source_id=source.id,
-            base_url=source.base_url,
-        )
+        """Resolve and instantiate the correct source adapter dynamically via registry."""
+        from app.ingestion.adapters.registry import resolve_adapter
+        return resolve_adapter(source)
 
     @staticmethod
     async def ingest_source(db: AsyncSession, source_id: UUID) -> IngestionSummary:
         """
         Execute full ingestion cycle for a configured source:
         1. Fetch raw listings from external API adapter
-        2. Normalize each listing into CanonicalOpportunity schema
+        2. Normalize each listing into CanonicalOpportunity schema via adapter.normalize
         3. Deduplicate and upsert into PostgreSQL
         4. Synchronize skill tags
         5. Update source last_checked_at timestamp
@@ -45,7 +42,7 @@ class IngestionService:
             raise ValueError(f"Source '{source.name}' is currently inactive. Ingestion skipped.")
 
         adapter = IngestionService.get_adapter_for_source(source)
-        logger.info(f"Starting ingestion for source '{source.name}' (ID: {source_id})")
+        logger.info(f"Starting ingestion for source '{source.name}' (ID: {source_id}) using {adapter.__class__.__name__}")
 
         # 1. Fetch and parse raw items from adapter
         raw_items = await adapter.run()
@@ -59,7 +56,7 @@ class IngestionService:
         # 2. Process each listing
         for raw_item in raw_items:
             try:
-                opp_create = normalize_job_opportunities_api_item(raw_item, source_id=source.id)
+                opp_create = adapter.normalize(raw_item)
                 valid_count += 1
             except Exception as norm_exc:
                 logger.warning(f"Normalization failed for item in source '{source.name}': {norm_exc}")

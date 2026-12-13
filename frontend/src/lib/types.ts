@@ -6,6 +6,11 @@ export interface User {
   updated_at: string;
 }
 
+export interface UserCreate {
+  name: string;
+  email: string;
+}
+
 export interface UserPreference {
   id: string;
   user_id: string;
@@ -191,33 +196,14 @@ export interface NotificationRecord {
   updated_at?: string;
 }
 
-export interface NotificationDispatchDetail {
-  opportunity_id: string;
-  opportunity_title: string;
-  company: string;
-  score: number;
-  status: string;
-  channel: string;
-  recipient: string;
-  detail?: string | null;
-  timestamp: string;
-}
-
 export interface NotificationDispatchSummary {
   user_id: string;
-  total_evaluated?: number;
-  evaluated_count?: number;
-  qualified_count?: number;
-  sent_count?: number;
-  total_dispatched?: number;
-  successful_dispatches?: number;
-  skipped_duplicate_count?: number;
-  failed_count?: number;
-  failed_dispatches?: number;
-  channel?: string;
-  dispatched_at?: string;
-  details?: NotificationDispatchDetail[];
-  notifications?: NotificationRecord[];
+  evaluated_count: number;
+  qualified_count: number;
+  sent_count: number;
+  skipped_duplicate_count: number;
+  failed_count: number;
+  notifications: NotificationRecord[];
 }
 
 export interface HealthResponse {
@@ -225,5 +211,39 @@ export interface HealthResponse {
   app_name: string;
   version: string;
   database_connected: boolean;
+}
+
+export interface OpportunityRecommendationItem {
+  opportunity_id: string;
+  title: string;
+  company?: string | null;
+  opportunity_type: string;
+  location?: string | null;
+  remote?: boolean;
+  source_name?: string | null;
+  platform?: string | null;
+  stage1_score: number;
+  stage2_relevance?: number | null;
+  recommendation: string;
+  confidence: number;
+  key_strengths: string[];
+  growth_areas: string[];
+  fit_reasoning: string;
+  actionable_next_steps: string[];
+  url?: string | null;
+  application_deadline?: string | null;
+}
+
+export interface AgentRecommendationResponse {
+  user_id: string;
+  user_name?: string | null;
+  query?: string | null;
+  executive_summary: string;
+  total_evaluated: number;
+  recommendations: OpportunityRecommendationItem[];
+  skills_gap_analysis: string[];
+  strategic_advice: string;
+  generated_at: string;
+  provider: string;
 }
 

@@ -18,6 +18,7 @@ import { Source, SourceCreate, IngestionSummary } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { useToast } from "@/components/Toast";
 import { EmptyState } from "@/components/EmptyState";
+import { AppLayout } from "@/components/AppLayout";
 
 const VALID_SOURCE_TYPES = [
   { value: "job_portal", label: "Job Portal / Aggregator" },
@@ -137,8 +138,9 @@ export default function SourcesPage() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
+    <AppLayout>
+      <div className="space-y-8">
+        {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -273,10 +275,32 @@ export default function SourcesPage() {
                         <Globe className="h-6 w-6" />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-white">{source.name}</h3>
-                        <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300 capitalize">
-                          {displayType}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-bold text-white">{source.name}</h3>
+                          {source.name.toLowerCase().includes("hack club") && (
+                            <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[9px] font-bold text-rose-300 border border-rose-500/30">
+                              Hackathons
+                            </span>
+                          )}
+                          {source.name.toLowerCase().includes("brabble") && (
+                            <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[9px] font-bold text-indigo-300 border border-indigo-500/30">
+                              Contests & Hackathons
+                            </span>
+                          )}
+                          {source.name.toLowerCase().includes("theirstack") && (
+                            <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[9px] font-bold text-purple-300 border border-purple-500/30">
+                              Tech Jobs
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-semibold text-slate-300 capitalize">
+                            {displayType}
+                          </span>
+                          <span className="text-[10px] text-slate-500 font-mono">
+                            Adapter Active
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -442,6 +466,7 @@ export default function SourcesPage() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </AppLayout>
   );
 }

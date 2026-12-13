@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.user import User
 from app.db.models.user_preference import UserPreference
 from app.schemas.preference import UserPreferenceUpdate
+from app.schemas.user import UserCreate
 
 
 def _utcnow() -> datetime:
@@ -15,6 +17,44 @@ def _utcnow() -> datetime:
 
 
 class UserService:
+    @staticmethod
+    async def create_user(db: AsyncSession, user_in: UserCreate) -> User:
+        """Create a new user and initialize default matching preferences."""
+        res = await db.execute(select(User).where(User.email == user_in.email))
+        existing = res.scalars().first()
+        if existing:
+            return existing
+
+        now = _utcnow()
+        new_user = User(
+            id=uuid.uuid4(),
+            name=user_in.name,
+            email=user_in.email,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(new_user)
+        await db.flush()
+        await db.refresh(new_user)
+
+        # Seed default preferences
+        default_pref = UserPreference(
+            user_id=new_user.id,
+            target_roles=["Software Engineer", "Machine Learning Engineer", "Backend Developer"],
+            target_skills=["Python", "SQL", "Docker", "Machine Learning"],
+            preferred_locations=["Remote", "Bengaluru"],
+            experience_levels=["intern", "entry", "mid"],
+            opportunity_types=["job", "internship", "hackathon"],
+            remote_preference="any",
+            minimum_match_score=70.0,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(default_pref)
+        await db.flush()
+
+        return new_user
+
     @staticmethod
     async def list_users(db: AsyncSession) -> list[User]:
         """Fetch all users."""

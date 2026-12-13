@@ -8,18 +8,23 @@ import {
   X,
   SlidersHorizontal,
   Compass,
+  AlertCircle,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Opportunity, MatchResult, Source } from "@/lib/types";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { OpportunityCardSkeleton } from "@/components/LoadingSkeleton";
 import { EmptyState } from "@/components/EmptyState";
-import { DEFAULT_USER_ID } from "@/components/Navbar";
 import { useToast } from "@/components/Toast";
+import { AppLayout } from "@/components/AppLayout";
+import { useAuth, DEFAULT_USER_ID } from "@/context/AuthContext";
 
 export default function OpportunitiesPage() {
+  const { currentUser } = useAuth();
   const { showToast } = useToast();
+  const activeUserId = currentUser?.id || DEFAULT_USER_ID;
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [matches, setMatches] = useState<MatchResult[]>([]);
   const [sources, setSources] = useState<Source[]>([]);
@@ -33,11 +38,12 @@ export default function OpportunitiesPage() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const [oppsRes, sourcesRes, matchRes] = await Promise.all([
         api.getOpportunities({ limit: 100 }),
         api.getSources(),
-        api.runUserMatching(DEFAULT_USER_ID, { include_ai: false }).catch(() => null),
+        api.runUserMatching(activeUserId, { include_ai: false }).catch(() => null),
       ]);
 
       setOpportunities(oppsRes.items || []);
@@ -47,11 +53,12 @@ export default function OpportunitiesPage() {
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load opportunities";
-      showToast("error", "Error Loading Feed", msg);
+      setError(msg);
+      showToast("error", "Error Loading Opportunities", msg);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [activeUserId, showToast]);
 
   useEffect(() => {
     loadData();
@@ -129,7 +136,8 @@ export default function OpportunitiesPage() {
     minScore > 0;
 
   return (
-    <div className="space-y-6">
+    <AppLayout>
+      <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -155,6 +163,22 @@ export default function OpportunitiesPage() {
           <span>Refresh Feed</span>
         </button>
       </div>
+
+      {/* Error banner if backend connection failed */}
+      {error && !loading && (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-4 flex items-center justify-between gap-3 text-xs text-rose-300">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+            <span>Unable to load opportunities: {error}. Please verify backend status.</span>
+          </div>
+          <button
+            onClick={loadData}
+            className="rounded-lg bg-rose-600/30 hover:bg-rose-600/50 px-3 py-1 font-semibold text-rose-200 border border-rose-500/30 transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Search & Filter Bar */}
       <div className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 shadow-lg backdrop-blur-md space-y-4">
@@ -289,7 +313,8 @@ export default function OpportunitiesPage() {
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </AppLayout>
   );
 }
 

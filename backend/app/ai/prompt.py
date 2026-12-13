@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-SYSTEM_PROMPT = """You are an expert AI Career Evaluator in the Opportunity Radar system.
+SYSTEM_PROMPT = """You are an expert AI Career Evaluator in the Huntra AI system.
 Your task is to evaluate the semantic relevance, technical stack alignment, seniority fit, and actionable urgency of a specific career opportunity for a user with defined career preferences.
 
 Hard constraints:
